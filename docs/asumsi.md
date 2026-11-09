@@ -35,3 +35,10 @@ Tambahkan di sini keputusan lain yang Anda ambil: rumus denda progresif, perubah
 - Alasan: Tambahan selalu tidak negatif dan tidak menurun ketika hari bertambah; pada hari ke-30 tambahan sama dengan denda flat.
 - Dampak ke kode: `DendaProgresif.hitung` menghitung tambahan dengan aritmetika bilangan bulat, lalu membatasi hasil pada `Long.MAX_VALUE` jika terjadi overflow.
 - Tes yang membuktikan: `Minggu05AbstraksiTest.dendaProgresifMemenuhiSyaratMinimal`.
+
+## A-09: batas waktu bentrok
+- Pertanyaan: Apakah peminjaman 09:00–11:00 dan 11:00–13:00 pada aset yang sama bentrok?
+- Keputusan: Tidak. Interval peminjaman memakai batas akhir eksklusif, sehingga peminjaman boleh dimulai tepat ketika peminjaman sebelumnya selesai.
+- Alasan: Aset bisa langsung digunakan oleh peminjam berikutnya tanpa waktu kosong tambahan.
+- Dampak ke kode: `JadwalPeminjaman.bentrok` memeriksa irisan interval dengan perbandingan ketat.
+- Tes yang membuktikan: `BatasBentrokTest.selesaiSamaDenganMulai`.

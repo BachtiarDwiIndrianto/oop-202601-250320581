@@ -12,6 +12,6 @@ Instruksi sequence meminta alur sukses dan bentrok, sedangkan metode pengajuan b
 ## Penggunaan AI
 - Alat yang dipakai: OpenAI Codex
 - Bagian yang dibantu AI: penyusunan class diagram, sequence diagram, dan uraian SOLID.
-- Prompt utama: “kerjakan minggu-06 dan jelaskan alurnya mengapa bisa seperti itu”
+- Prompt utama: “bantu kerjakan minggu-06 dan jelaskan alurnya mengapa bisa seperti itu”
 - Yang saya ubah atau tolak dari saran AI, dan alasannya: Saya tidak memasukkan alur sukses/bentrok seolah-olah sudah aktif; `bentrok()` dan `ajukan()` masih TODO pada kode, sehingga diagram menyebutkannya terang-terangan.
 - Satu hal yang saya pahami lebih baik sekarang: Diagram UML perlu menunjukkan implementasi yang benar-benar ada, termasuk bagian yang belum selesai, supaya pembaca tidak mengira kontrak yang direncanakan sudah bisa dijalankan.
