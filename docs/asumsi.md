@@ -42,3 +42,10 @@ Tambahkan di sini keputusan lain yang Anda ambil: rumus denda progresif, perubah
 - Alasan: Aset bisa langsung digunakan oleh peminjam berikutnya tanpa waktu kosong tambahan.
 - Dampak ke kode: `JadwalPeminjaman.bentrok` memeriksa irisan interval dengan perbandingan ketat.
 - Tes yang membuktikan: `BatasBentrokTest.selesaiSamaDenganMulai`.
+
+## A-10: status yang menempati jadwal dan kuota
+- Pertanyaan: Apakah DITOLAK atau DIBATALKAN masih menempati jadwal? Apakah DIAJUKAN dihitung dalam kuota?
+- Keputusan: DIAJUKAN, DISETUJUI, DIPINJAM, dan TERLAMBAT menempati jadwal. DITOLAK, DIBATALKAN, dan DIKEMBALIKAN tidak. DIAJUKAN tidak dihitung dalam kuota; kuota hanya menghitung laptop berstatus DISETUJUI atau DIPINJAM sesuai aturan pasti.
+- Alasan: Pengajuan yang menunggu keputusan perlu mencegah pemesanan ganda, sedangkan pengajuan ditolak, dibatalkan, atau selesai sudah tidak memegang waktu aset. Aturan kuota secara eksplisit membatasi hitungan pada status aktif.
+- Dampak ke kode: `JadwalPeminjaman.bentrok` mengabaikan status terminal; pemeriksaan kuota hanya menghitung status DISETUJUI dan DIPINJAM.
+- Tes yang membuktikan: `StatusJadwalTest.statusTerminalTidakMenempatiJadwal` dan `StatusJadwalTest.diajukanTidakDihitungDalamKuota`.

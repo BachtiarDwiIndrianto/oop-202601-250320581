@@ -1,6 +1,10 @@
 package id.ac.upb.asetpinjam.jadwal;
 
 import id.ac.upb.asetpinjam.model.Peminjaman;
+import id.ac.upb.asetpinjam.model.JenisAset;
+import id.ac.upb.asetpinjam.model.StatusPeminjaman;
+import id.ac.upb.asetpinjam.exception.KuotaHabisException;
+import id.ac.upb.asetpinjam.exception.PeminjamanBentrokException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -42,7 +46,7 @@ public class JadwalPeminjaman {
      * Interval dianggap setengah terbuka: peminjaman yang mulai tepat saat peminjaman lain selesai tidak bentrok.
      */
     public boolean bentrok(Peminjaman baru) {
-        return daftar.stream().anyMatch(ada ->
+        return daftar.stream().anyMatch(ada -> menempatiJadwal(ada.getStatus()) &&
                 ada.getAset().getKode().equals(baru.getAset().getKode())
                         && ada.getMulai().isBefore(baru.getSelesai())
                         && baru.getMulai().isBefore(ada.getSelesai()));
@@ -74,6 +78,25 @@ public class JadwalPeminjaman {
      * aktif (status DISETUJUI atau DIPINJAM) dan mengajukan laptop lagi: KuotaHabisException.
      */
     public void ajukan(Peminjaman baru) {
-        throw new UnsupportedOperationException("TODO minggu 9: ajukan");
+        if (bentrok(baru)) {
+            throw new PeminjamanBentrokException(baru.getAset().getKode());
+        }
+        if (baru.getAset().getJenis() == JenisAset.LAPTOP) {
+            long aktif = daftar.stream()
+                    .filter(p -> p.getPeminjam().equals(baru.getPeminjam()))
+                    .filter(p -> p.getAset().getJenis() == JenisAset.LAPTOP)
+                    .filter(p -> p.getStatus() == StatusPeminjaman.DISETUJUI
+                            || p.getStatus() == StatusPeminjaman.DIPINJAM)
+                    .count();
+            if (aktif >= kuotaLaptop) {
+                throw new KuotaHabisException(baru.getPeminjam().id(), kuotaLaptop);
+            }
+        }
+        daftar.add(baru);
+    }
+
+    private static boolean menempatiJadwal(StatusPeminjaman status) {
+        return status == StatusPeminjaman.DIAJUKAN || status == StatusPeminjaman.DISETUJUI
+                || status == StatusPeminjaman.DIPINJAM || status == StatusPeminjaman.TERLAMBAT;
     }
 }
