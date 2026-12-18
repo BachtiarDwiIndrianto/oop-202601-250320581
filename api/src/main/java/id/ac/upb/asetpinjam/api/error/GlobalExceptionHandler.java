@@ -3,8 +3,11 @@ package id.ac.upb.asetpinjam.api.error;
 import id.ac.upb.asetpinjam.api.aset.AsetSudahAdaException;
 import id.ac.upb.asetpinjam.api.aset.AsetTidakDitemukanException;
 import java.util.Map;
+import java.util.LinkedHashMap;
+import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -20,6 +23,18 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<KesalahanApi> validasiGagal(MethodArgumentNotValidException e) {
+        Map<String, String> kesalahan = e.getBindingResult().getFieldErrors().stream()
+                .collect(Collectors.toMap(
+                        error -> error.getField(),
+                        error -> error.getDefaultMessage() == null ? "nilai tidak valid" : error.getDefaultMessage(),
+                        (pesanPertama, pesanBerikutnya) -> pesanPertama,
+                        LinkedHashMap::new));
+        return ResponseEntity.badRequest().body(new KesalahanApi(
+                HttpStatus.BAD_REQUEST.value(), "Validasi permintaan gagal", kesalahan));
+    }
 
     @ExceptionHandler(AsetTidakDitemukanException.class)
     public ResponseEntity<KesalahanApi> tidakDitemukan(AsetTidakDitemukanException e) {
