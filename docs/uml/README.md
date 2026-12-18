@@ -3,13 +3,13 @@
 Letakkan berkas Anda di folder ini. Alat bebas (draw.io, PlantUML, Mermaid, StarUML). Sertakan **sumber** (`.drawio`, `.puml`, `.mmd`)
 dan gambar (`.png` atau `.svg`) bila alat Anda menghasilkannya.
 
-Nama berkas wajib diawali:
-
-| Awalan nama | Isi |
+| Berkas | Isi |
 |---|---|
-| `class` | Class Diagram: atribut dan method dengan tipe dan visibility, relasi dengan multiplicity, nama paket |
-| `sequence` | Sequence Diagram pengajuan peminjaman: skenario sukses dan skenario bentrok, memakai fragmen `alt` |
-| `solid.md` | Penjelasan minimal dua prinsip SOLID yang terlihat di kode Anda (nama kelas dan alasan), minimal 300 karakter |
+| `class-minggu-06.mmd` | Class diagram model domain pada minggu 6 (arsip). |
+| `sequence-minggu-06.mmd` | Sequence diagram alur ajukan, diselaraskan dengan implementasi akhir. |
+| `class-minggu-14.mmd` | Class diagram akhir: controller, service, repository, DAO, JDBC, strategi denda, dan hubungannya. |
+| `sequence-minggu-14.mmd` | Sequence diagram alur ajukan, setujui, pinjam, kembalikan beserta cabang `alt` sukses/konflik. |
+| `solid.md` | Penjelasan SRP, OCP, DIP, dan ISP pada kode akhir. |
 
-Tes minggu 6 hanya memeriksa keberadaan berkas. Kualitas dinilai dengan rubrik di `docs/minggu-06.md`.
-Hapus berkas `README.md` ini bila mau; tes tidak membutuhkannya.
+Nama berkas wajib diawali `class` atau `sequence`; tes minggu 6 memeriksa keberadaan berkas tersebut dan `solid.md` minimal 300 karakter.
+Diagram minggu 14 dapat dirender dengan Mermaid dengan membuka berkas `.mmd` di editor yang mendukung Mermaid.

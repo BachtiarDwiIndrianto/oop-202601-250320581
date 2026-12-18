@@ -73,7 +73,7 @@ public class JadwalPeminjaman {
     }
 
     /**
-     * TODO minggu 9: periksa lalu tambahkan.
+     * Memeriksa bentrok dan kuota sebelum menambah pengajuan.
      * Bentrok: PeminjamanBentrokException. Peminjam sudah memegang {@link #kuotaLaptop()} laptop yang
      * aktif (status DISETUJUI atau DIPINJAM) dan mengajukan laptop lagi: KuotaHabisException.
      */

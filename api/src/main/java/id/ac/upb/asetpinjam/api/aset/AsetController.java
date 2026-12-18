@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -43,6 +44,12 @@ public class AsetController {
     @GetMapping("/{kode}")
     public AsetResponse cari(@PathVariable String kode) {
         return service.cari(kode);
+    }
+
+    /** FR-1: ubah data aset; respons memakai bentuk AsetResponse yang sama. */
+    @PutMapping("/{kode}")
+    public AsetResponse ubah(@PathVariable String kode, @RequestBody AsetUbahRequest permintaan) {
+        return service.ubah(kode, permintaan);
     }
 
     @DeleteMapping("/{kode}")

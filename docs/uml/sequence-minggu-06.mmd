@@ -1,23 +1,24 @@
 sequenceDiagram
   autonumber
   actor Pemakai
-  participant Jadwal as jadwal:JadwalPeminjaman
   participant Peminjaman as baru:Peminjaman
+  participant Jadwal as jadwal:JadwalPeminjaman
 
-  Note over Pemakai,Peminjaman: Alur ajukan saat ini belum dapat berhasil: bentrok() TODO Minggu 7 dan ajukan() TODO Minggu 9.
+  Note over Pemakai,Jadwal: Diagram minggu 6, diselaraskan dengan implementasi akhir pada minggu 14.
+
   Pemakai->>Peminjaman: new Peminjaman(id, peminjam, aset, mulai, selesai)
   Peminjaman->>Peminjaman: validasi data wajib dan selesai > mulai
-  alt waktu valid
+  alt data dan rentang waktu valid
     Peminjaman-->>Pemakai: objek peminjaman, status DIAJUKAN
     Pemakai->>Jadwal: ajukan(baru)
-    Jadwal--x Pemakai: UnsupportedOperationException (TODO Minggu 9)
-    Note over Pemakai,Jadwal: Skenario sukses belum tersedia pada kode saat ini.
+    alt tidak bentrok dan kuota laptop tersedia
+      Jadwal->>Jadwal: bentrok(baru) lalu hitung kuota laptop aktif
+      Jadwal-->>Pemakai: pengajuan diterima dan disimpan
+    else waktu tumpang tindih
+      Jadwal--x Pemakai: PeminjamanBentrokException
+    else kuota laptop penuh
+      Jadwal--x Pemakai: KuotaHabisException
+    end
   else data / rentang waktu tidak valid
     Peminjaman--x Pemakai: IllegalArgumentException
   end
-
-  Note over Pemakai,Jadwal: Bentrok membutuhkan bentrok() (TODO Minggu 7) dan ajukan() (TODO Minggu 9), yang belum diimplementasikan.
-  Pemakai->>Peminjaman: buat permintaan lain untuk aset dan rentang yang sama
-  Pemakai->>Jadwal: ajukan(permintaanBentrok)
-  Jadwal--x Pemakai: UnsupportedOperationException (TODO Minggu 9)
-  Note over Pemakai,Jadwal: PeminjamanBentrokException belum dapat terjadi sampai TODO Minggu 7 dan Minggu 9 selesai.

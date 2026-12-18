@@ -1,14 +1,38 @@
-# Database lokal untuk minggu 11 dan seterusnya.
-# Jalankan: docker compose up -d   (membaca nilai dari file .env)
+# Sistem lengkap minggu 14: database dan API.
+# Jalankan dari nol: docker compose up --build   (atau docker compose up bila image sudah ada).
+# Nilai DB_PASSWORD dapat diisi lewat .env; bawaan di bawah hanya untuk pengembangan lokal.
 services:
   db:
     image: postgres:16
     environment:
       POSTGRES_DB: asetpinjam
       POSTGRES_USER: ${DB_USER:-asetpinjam}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?isi DB_PASSWORD di file .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-asetpinjam}
     ports:
       - "5432:5432"
     volumes:
       - ./sql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
       - ./sql/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+    healthcheck:
+      # -h localhost memaksa pemeriksaan lewat TCP: server sementara saat init tidak melisten TCP,
+      # sehingga api baru start setelah schema.sql dan seed.sql selesai.
+      test: ["CMD-SHELL", "pg_isready -h localhost -U ${DB_USER:-asetpinjam} -d asetpinjam"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/asetpinjam
+      DB_USER: ${DB_USER:-asetpinjam}
+      DB_PASSWORD: ${DB_PASSWORD:-asetpinjam}
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-}
+    ports:
+      - "8080:8080"

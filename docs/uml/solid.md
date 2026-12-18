@@ -2,16 +2,20 @@
 
 ## Single Responsibility Principle (SRP)
 
-`Peminjaman` menyimpan data satu pengajuan, memvalidasi rentang waktunya saat dibuat, dan mengelola status pengajuan. `JadwalPeminjaman` bertanggung jawab mengelola kumpulan pengajuan dan operasi terhadap jadwal. `KatalogAset` memiliki tanggung jawab terpisah untuk menyimpan serta mencari aset. Pemisahan ini membuat perubahan cara pencarian katalog tidak perlu mengubah representasi sebuah peminjaman.
+`Peminjaman` menyimpan data satu pengajuan, memvalidasi rentang waktunya saat dibuat, dan mengelola transisi status. `JadwalPeminjaman` hanya mengelola kumpulan pengajuan, bentrok waktu, dan kuota. `PeminjamanService` mengoordinasikan alur HTTP ke domain tanpa berisi SQL, sedangkan `JdbcPeminjamanRiwayatDAO` dan `JdbcAsetDAO` satu-satunya tempat pernyataan SQL berada. Pemisahan ini membuat perubahan penyimpanan tidak mengubah controller atau aturan bisnis.
 
 ## Open/Closed Principle (OCP)
 
-`Aset` adalah kelas abstrak dengan `hitungDenda(int)` yang diimplementasikan oleh `Laptop`, `Ruang`, dan `AlatLab`. Penambahan jenis aset baru dapat dilakukan sebagai subclass dengan aturan denda sendiri, tanpa mengubah pemanggil yang bekerja terhadap tipe `Aset`. `DendaFlat` dan `DendaProgresif` juga menerapkan kontrak `AturanDenda` untuk cara hitung yang berbeda.
+`Aset` adalah kelas abstrak dengan `hitungDenda(int)` yang diimplementasikan oleh `Laptop`, `Ruang`, dan `AlatLab`. Jenis aset baru bisa ditambahkan sebagai subclass tanpa mengubah pemanggil yang bekerja terhadap tipe `Aset`. Strategi denda juga terbuka untuk perluasan: `DendaFlat` dan `DendaProgresif` mengimplementasikan `AturanDenda`, dan `DatabaseConfig` memilih implementasi lewat properti `asetpinjam.aturan-denda`.
 
 ## Dependency Inversion Principle (DIP)
 
-`DendaFlat` dan `DendaProgresif` bergantung pada abstraksi `AturanDenda` melalui `implements`, bukan pada kelas konkret satu sama lain. Pemakai aturan dapat diarahkan ke kontrak tersebut, sehingga implementasi perhitungan dapat diganti dan diuji terpisah. `LayananDenda` dimaksudkan sebagai konteks yang menerima kontrak ini, tetapi implementasinya masih TODO Minggu 10 dan belum diklaim sebagai contoh yang berjalan.
+`LayananDenda` bergantung pada abstraksi `AturanDenda`, bukan kelas konkret, sehingga aturan dapat diganti lewat injeksi konstruktor. Lapisan API bergantung pada kontrak `AsetRepository`, `PeminjamanRepository`, `AsetDAO`, `PeminjamDAO`, dan `PeminjamanRiwayatDAO`; `DatabaseConfig` yang memilih implementasi JDBC atau memori. Controller tidak pernah membuat DAO atau koneksi sendiri.
+
+## Interface Segregation Principle (ISP)
+
+Kontrak DAO dipisah sesuai kebutuhan pemanggil: `PeminjamanDAO` hanya berisi operasi peminjaman dasar, `PeminjamanRiwayatDAO` menambahkan pembacaan seluruh riwayat untuk jadwal, dan `PeminjamDAO` menangani baris peminjam yang diperlukan karena kunci asing. Service tidak dipaksa bergantung pada metode yang tidak dipakainya.
 
 ## Batas implementasi saat ini
 
-`JadwalPeminjaman.ajukan()` serta `bentrok()` masih TODO Minggu 9. Karena itu sequence diagram menyatakan keterbatasan aktual tersebut dan tidak menggambarkan pengajuan sukses atau penolakan bentrok seolah-olah sudah berjalan.
+`catatan` pada `PengembalianRequest` diterima API tetapi belum disimpan karena `sql/schema.sql` belum memiliki kolom untuk catatan. Persetujuan juga belum memiliki aturan khusus per jenis aset selain validasi status dan kondisi; FR-4 dipenuhi sebagai endpoint persetujuan umum dan celah ini dicatat di laporan minggu 14.

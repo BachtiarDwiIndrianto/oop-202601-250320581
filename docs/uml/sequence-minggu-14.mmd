@@ -1,0 +1,77 @@
+sequenceDiagram
+  autonumber
+  actor Klien
+  participant C as PeminjamanController
+  participant S as PeminjamanService
+  participant A as AsetRepository / AsetDAO
+  participant R as PeminjamanRepository / DAO
+  participant J as JadwalPeminjaman
+  participant D as LayananDenda
+  participant DB as PostgreSQL
+
+  Note over C,DB: Alur lengkap POST /api/peminjaman -> setujui -> pinjam -> kembalikan.
+  Controller hanya meneruskan permintaan; seluruh aturan ada di service/domain dan seluruh akses data lewat repository/DAO.
+
+  Klien->>C: POST /api/peminjaman (ajukan)
+  C->>S: ajukan(PeminjamanRequest)
+  S->>S: bangkitkan id bila kosong, tolak id ganda
+  S->>A: cariByKode(asetKode)
+  A->>DB: baca aset (JdbcAsetDAO bila DB_URL tersedia)
+  DB-->>A: baris aset
+  A-->>S: Aset
+  S->>S: cek bisaDipinjam dan batas durasi ruang (Varian)
+  S->>R: semua()
+  R-->>S: riwayat peminjaman
+  S->>J: ajukan(Peminjaman baru)
+  alt waktu tidak bentrok dan kuota laptop masih tersedia
+    J-->>S: diterima, status DIAJUKAN
+    S->>R: simpan(baru)
+    R->>DB: simpan peminjam lalu peminjaman (JdbcPeminjamDAO, JdbcPeminjamanRiwayatDAO)
+    S-->>C: PeminjamanResponse
+    C-->>Klien: 201 Created
+  else bentrok atau kuota laptop penuh
+    J--xS: PeminjamanBentrokException / KuotaHabisException
+    S-->>C: exception domain
+    C-->>Klien: 409 Conflict (KesalahanApi)
+  end
+
+  Klien->>C: POST /api/peminjaman/{id}/setujui
+  C->>S: setujui(id)
+  S->>R: cariById(id)
+  R-->>S: Peminjaman DIAJUKAN
+  S->>S: ubahStatus(DISETUJUI)
+  S->>R: perbaruiStatus(id, DISETUJUI)
+  R->>DB: perbarui status
+  S-->>C: PeminjamanResponse
+  C-->>Klien: 200 OK
+
+  Klien->>C: POST /api/peminjaman/{id}/pinjam
+  C->>S: pinjam(id)
+  S->>A: baca kondisi aset dari peminjaman
+  alt aset TERSEDIA dan bukan RUSAK_BERAT
+    S->>S: ubahStatus(DIPINJAM)
+    S->>R: perbaruiStatus(id, DIPINJAM)
+    S->>A: setStatus(DIPINJAM) lalu perbarui aset (DAO)
+    S-->>C: PeminjamanResponse
+    C-->>Klien: 200 OK
+  else aset RUSAK_BERAT / tidak TERSEDIA
+    S-->>C: AsetTidakTersediaException
+    C-->>Klien: 409 Conflict
+  end
+
+  Klien->>C: POST /api/peminjaman/{id}/kembalikan
+  C->>S: kembalikan(id, PengembalianRequest)
+  S->>R: cariById(id)
+  alt waktu sekarang setelah selesai
+    S->>S: ubahStatus(TERLAMBAT)
+    S->>S: HariTerlambat.dari(Duration) -> hari bulat
+    S->>D: hitung(aset, hariTerlambat)
+    D-->>S: denda sesuai AturanDenda yang disuntikkan
+  else tepat waktu
+    S->>S: denda = 0
+  end
+  S->>S: ubahStatus(DIKEMBALIKAN)
+  S->>R: perbaruiStatus(id, DIKEMBALIKAN)
+  S->>A: setKondisi(kondisi akhir bila dikirim), setStatus(TERSEDIA), perbarui aset (DAO)
+  S-->>C: PeminjamanResponse berisi denda
+  C-->>Klien: 200 OK

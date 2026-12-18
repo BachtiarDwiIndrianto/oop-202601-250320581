@@ -1,0 +1,206 @@
+classDiagram
+  namespace id.ac.upb.asetpinjam.api.aset {
+    class AsetController {
+      +AsetResponse buat(AsetRequest permintaan)
+      +AsetResponse cari(String kode)
+      +List~AsetResponse~ semua()
+      +AsetResponse ubah(String kode, AsetUbahRequest permintaan)
+      +void hapus(String kode)
+    }
+    class AsetService {
+      -AsetRepository repository
+      -ObjectProvider~AsetDAO~ asetDaoProvider
+      +AsetResponse buat(AsetRequest permintaan)
+      +AsetResponse ubah(String kode, AsetUbahRequest permintaan)
+    }
+    class AsetRepository {
+      <<interface>>
+      +void simpan(Aset aset)
+      +Optional~Aset~ cariByKode(String kode)
+      +List~Aset~ semua()
+      +boolean hapus(String kode)
+    }
+    class InMemoryAsetRepository {
+      <<fallback tanpa DB_URL>>
+    }
+    class JdbcAsetRepository {
+      <<Primary saat DB_URL tersedia>>
+      +void perbarui(Aset aset)
+    }
+    class AsetRequest
+    class AsetResponse
+    class AsetUbahRequest
+  }
+
+  namespace id.ac.upb.asetpinjam.api.peminjaman {
+    class PeminjamanController {
+      +PeminjamanResponse ajukan(PeminjamanRequest permintaan)
+      +PeminjamanResponse setujui(String id)
+      +PeminjamanResponse tolak(String id)
+      +PeminjamanResponse batal(String id)
+      +PeminjamanResponse pinjam(String id)
+      +PeminjamanResponse kembalikan(String id, PengembalianRequest permintaan)
+      +List~PeminjamanResponse~ semua()
+      +Map~String,Long~ laporanStatus(LocalDateTime dari, LocalDateTime sampai)
+      +Map~String,Long~ laporanJenis(LocalDateTime dari, LocalDateTime sampai)
+    }
+    class PeminjamanService {
+      -PeminjamanRepository repository
+      -AsetRepository asetRepository
+      -ObjectProvider~AsetDAO~ asetDaoProvider
+      -LayananDenda layananDenda
+      +PeminjamanResponse ajukan(PeminjamanRequest permintaan)
+      +PeminjamanResponse setujui(String id)
+      +PeminjamanResponse pinjam(String id)
+      +PeminjamanResponse kembalikan(String id, PengembalianRequest permintaan)
+    }
+    class PeminjamanRepository {
+      <<interface>>
+      +void simpan(Peminjaman peminjaman)
+      +Optional~Peminjaman~ cariById(String id)
+      +List~Peminjaman~ semua()
+      +boolean perbaruiStatus(String id, StatusPeminjaman status)
+    }
+    class JdbcPeminjamanRepository
+    class InMemoryPeminjamanRepository
+    class PeminjamanRequest
+    class PeminjamanResponse
+    class PengembalianRequest
+  }
+
+  namespace id.ac.upb.asetpinjam.api.config {
+    class DatabaseConfig {
+      +DataSource dataSource(Environment environment)
+      +AsetDAO asetDao(DataSource dataSource)
+      +PeminjamDAO peminjamDao(DataSource dataSource)
+      +PeminjamanRiwayatDAO peminjamanRiwayatDao(DataSource dataSource, AsetDAO asetDao)
+      +AturanDenda aturanDenda(Environment environment)
+      +LayananDenda layananDenda(AturanDenda aturanDenda)
+    }
+    class DatabaseTersediaCondition
+    class DatabaseTidakTersediaCondition
+  }
+
+  namespace id.ac.upb.asetpinjam.api.error {
+    class GlobalExceptionHandler {
+      +ResponseEntity~KesalahanApi~ konflik(RuntimeException e)
+      +ResponseEntity~KesalahanApi~ peminjamanTidakDitemukan(PeminjamanTidakDitemukanException e)
+    }
+  }
+
+  namespace id.ac.upb.asetpinjam.dao {
+    class AsetDAO {
+      <<interface>>
+      +void simpan(Aset aset)
+      +Optional~Aset~ cariByKode(String kode)
+      +List~Aset~ semua()
+      +void perbarui(Aset aset)
+      +boolean hapus(String kode)
+    }
+    class JdbcAsetDAO
+    class PeminjamDAO {
+      <<interface>>
+      +void simpan(Peminjam peminjam)
+      +Optional~Peminjam~ cariById(String id)
+    }
+    class JdbcPeminjamDAO
+    class PeminjamanDAO {
+      <<interface>>
+      +void simpan(Peminjaman peminjaman)
+      +Optional~Peminjaman~ cariById(String id)
+      +boolean perbaruiStatus(String id, StatusPeminjaman status)
+    }
+    class PeminjamanRiwayatDAO {
+      <<interface>>
+      +List~Peminjaman~ semua()
+      +void hapusSemua()
+    }
+    class JdbcPeminjamanDAO
+    class JdbcPeminjamanRiwayatDAO
+  }
+
+  namespace id.ac.upb.asetpinjam.jadwal {
+    class JadwalPeminjaman {
+      +void tambah(Peminjaman p)
+      +boolean bentrok(Peminjaman baru)
+      +void ajukan(Peminjaman baru)
+      +List~Peminjaman~ semuaUrutMulai()
+    }
+  }
+
+  namespace id.ac.upb.asetpinjam.denda {
+    class LayananDenda {
+      -AturanDenda aturan
+      +long hitung(Aset aset, int hariTerlambat)
+    }
+    class HariTerlambat {
+      <<utility>>
+      +int dari(Duration keterlambatan)
+    }
+    class DendaFlat
+    class DendaProgresif
+  }
+
+  namespace id.ac.upb.asetpinjam.kontrak {
+    class AturanDenda {
+      <<interface>>
+      +long hitung(Aset aset, int hariTerlambat)
+    }
+  }
+
+  namespace id.ac.upb.asetpinjam.model {
+    class Aset {
+      <<abstract>>
+      +boolean bisaDipinjam()
+      +long hitungDenda(int hariTerlambat)*
+    }
+    class Peminjam {
+      <<record>>
+    }
+    class Peminjaman {
+      +StatusPeminjaman getStatus()
+      +void ubahStatus(StatusPeminjaman baru)
+      +void setStatusDariPenyimpanan(StatusPeminjaman status)
+    }
+  }
+
+  AsetController --> AsetService
+  AsetService --> AsetRepository
+  AsetRepository <|.. InMemoryAsetRepository
+  AsetRepository <|.. JdbcAsetRepository
+  JdbcAsetRepository --> AsetDAO
+
+  PeminjamanController --> PeminjamanService
+  PeminjamanService --> PeminjamanRepository
+  PeminjamanService --> AsetRepository
+  PeminjamanService --> JadwalPeminjaman
+  PeminjamanService --> LayananDenda
+  PeminjamanService --> HariTerlambat
+  PeminjamanRepository <|.. JdbcPeminjamanRepository
+  PeminjamanRepository <|.. InMemoryPeminjamanRepository
+  JdbcPeminjamanRepository --> PeminjamanRiwayatDAO
+  JdbcPeminjamanRepository --> PeminjamDAO
+
+  DatabaseConfig ..> JdbcAsetRepository : membuat bean
+  DatabaseConfig ..> JdbcPeminjamanRepository : membuat bean
+  DatabaseConfig ..> JdbcPeminjamanRiwayatDAO : membuat bean
+  DatabaseConfig ..> LayananDenda : menyuntik AturanDenda
+  DatabaseTersediaCondition <.. DatabaseConfig
+  DatabaseTidakTersediaCondition <.. InMemoryPeminjamanRepository
+
+  AsetDAO <|.. JdbcAsetDAO
+  PeminjamDAO <|.. JdbcPeminjamDAO
+  PeminjamanDAO <|.. JdbcPeminjamanDAO
+  PeminjamanDAO <|-- PeminjamanRiwayatDAO
+  PeminjamanRiwayatDAO <|.. JdbcPeminjamanRiwayatDAO
+  JdbcPeminjamanDAO --> AsetDAO
+  JdbcPeminjamanRiwayatDAO --> AsetDAO
+
+  AturanDenda <|.. DendaFlat
+  AturanDenda <|.. DendaProgresif
+  LayananDenda --> AturanDenda
+  AturanDenda ..> Aset
+  JadwalPeminjaman o-- Peminjaman
+  Peminjaman --> Aset
+  Peminjaman --> Peminjam
+  GlobalExceptionHandler ..> PeminjamanController : memetakan exception

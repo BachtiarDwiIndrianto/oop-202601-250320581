@@ -24,6 +24,30 @@ bash scripts/uji.sh       # jalankan tes minggu 1 sampai minggu aktif
 
 `minggu-aktif.txt` diatur dosen dan ikut terbarui lewat `upstream`. Tes minggu yang belum aktif tidak dijalankan.
 
+## Menjalankan sistem lengkap (PostgreSQL + API)
+
+```bash
+# Dari root repositori; tidak perlu .env untuk pengembangan lokal.
+docker compose up --build
+```
+
+Compose memulai PostgreSQL 16, menjalankan `sql/schema.sql` dan `sql/seed.sql`, lalu menunggu database sehat sebelum membangun dan menjalankan API di `http://localhost:8080`. Dokumentasi OpenAPI tersedia di `http://localhost:8080/v3/api-docs`. Nilai `DB_USER` dan `DB_PASSWORD` dapat ditimpa lewat variabel lingkungan atau berkas `.env` (tidak masuk git).
+
+Endpoint utama:
+
+| Method | Path | Fungsi |
+|---|---|---|
+| `POST` | `/api/aset` | Tambah aset (FR-1) |
+| `GET`, `PUT`, `DELETE` | `/api/aset/{kode}` | Cari, ubah, hapus aset (FR-1) |
+| `POST` | `/api/peminjaman` atau `/api/peminjaman/ajukan` | Ajukan peminjaman (FR-2, FR-3) |
+| `GET` | `/api/peminjaman`, `/api/peminjaman/{id}` | Daftar dan detail peminjaman |
+| `POST` | `/api/peminjaman/{id}/setujui`, `/tolak`, `/batal` | Keputusan dan pembatalan (FR-4) |
+| `POST` | `/api/peminjaman/{id}/pinjam`, `/kembalikan` | Serah terima dan pengembalian + denda (FR-5, FR-6) |
+| `GET` | `/api/peminjaman/laporan/status`, `/laporan/jenis` | Laporan per periode (FR-7) |
+| `GET` | `/api/laporan/aset-per-jenis` | Laporan aset per jenis |
+
+Strategi denda dapat diganti tanpa mengubah kode: `asetpinjam.aturan-denda=progresif` (bawaan `flat`). Rincian keputusan ada di [docs/asumsi.md](docs/asumsi.md) dan [docs/laporan-minggu-14.md](docs/laporan-minggu-14.md).
+
 ## Struktur
 
 ```

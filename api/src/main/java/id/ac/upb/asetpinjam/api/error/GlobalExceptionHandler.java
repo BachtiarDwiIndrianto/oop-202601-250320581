@@ -2,6 +2,14 @@ package id.ac.upb.asetpinjam.api.error;
 
 import id.ac.upb.asetpinjam.api.aset.AsetSudahAdaException;
 import id.ac.upb.asetpinjam.api.aset.AsetTidakDitemukanException;
+import id.ac.upb.asetpinjam.api.peminjaman.AsetTidakTersediaException;
+import id.ac.upb.asetpinjam.api.peminjaman.DurasiTidakSahException;
+import id.ac.upb.asetpinjam.api.peminjaman.PeminjamanSudahAdaException;
+import id.ac.upb.asetpinjam.api.peminjaman.PeminjamanTidakDitemukanException;
+import id.ac.upb.asetpinjam.exception.DataAksesException;
+import id.ac.upb.asetpinjam.exception.KuotaHabisException;
+import id.ac.upb.asetpinjam.exception.PeminjamanBentrokException;
+import id.ac.upb.asetpinjam.exception.StatusTidakSahException;
 import java.util.Map;
 import java.util.LinkedHashMap;
 import java.util.stream.Collectors;
@@ -19,7 +27,9 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
  * MethodArgumentNotValidException (validasi @Valid) -> 400 dengan "kesalahan" berisi pesan per field;
  * IllegalArgumentException (mis. dari AsetFactory) -> 400.
  *
- * <p>TODO: tambahkan metode @ExceptionHandler untuk masing-masing.
+ * <p>Pemetaan minggu 14 menambahkan peminjaman tidak ditemukan (404), konflik domain seperti bentrok,
+ * kuota penuh, status tidak sah, dan aset tidak tersedia (409), durasi tidak sah (400), serta
+ * kegagalan akses data (503).
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -52,5 +62,50 @@ public class GlobalExceptionHandler {
     public ResponseEntity<KesalahanApi> permintaanTidakSah(IllegalArgumentException e) {
         return ResponseEntity.badRequest()
                 .body(new KesalahanApi(HttpStatus.BAD_REQUEST.value(), e.getMessage(), Map.of()));
+    }
+
+    /* ---------- Integrasi peminjaman (minggu 14) ---------- */
+
+    @ExceptionHandler(PeminjamanTidakDitemukanException.class)
+    public ResponseEntity<KesalahanApi> peminjamanTidakDitemukan(PeminjamanTidakDitemukanException e) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new KesalahanApi(HttpStatus.NOT_FOUND.value(), e.getMessage(), Map.of()));
+    }
+
+    @ExceptionHandler(PeminjamanBentrokException.class)
+    public ResponseEntity<KesalahanApi> bentrok(PeminjamanBentrokException e) {
+        return konflik(e);
+    }
+
+    @ExceptionHandler(KuotaHabisException.class)
+    public ResponseEntity<KesalahanApi> kuotaHabis(KuotaHabisException e) {
+        return konflik(e);
+    }
+
+    @ExceptionHandler(StatusTidakSahException.class)
+    public ResponseEntity<KesalahanApi> statusTidakSah(StatusTidakSahException e) {
+        return konflik(e);
+    }
+
+    @ExceptionHandler({AsetTidakTersediaException.class, PeminjamanSudahAdaException.class})
+    public ResponseEntity<KesalahanApi> konflikPeminjaman(RuntimeException e) {
+        return konflik(e);
+    }
+
+    @ExceptionHandler(DurasiTidakSahException.class)
+    public ResponseEntity<KesalahanApi> durasiTidakSah(DurasiTidakSahException e) {
+        return ResponseEntity.badRequest()
+                .body(new KesalahanApi(HttpStatus.BAD_REQUEST.value(), e.getMessage(), Map.of()));
+    }
+
+    @ExceptionHandler(DataAksesException.class)
+    public ResponseEntity<KesalahanApi> gagalAksesData(DataAksesException e) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(new KesalahanApi(
+                HttpStatus.SERVICE_UNAVAILABLE.value(), e.getMessage(), Map.of()));
+    }
+
+    private ResponseEntity<KesalahanApi> konflik(RuntimeException e) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new KesalahanApi(HttpStatus.CONFLICT.value(), e.getMessage(), Map.of()));
     }
 }
